@@ -1,6 +1,6 @@
 # Advent of Code
 
-My [Advent of Code](https://adventofcode.com/) solutions in Python, written by hand without AI assistance. Notes on how I solved each day are at [tonyrowles.com/aoc](https://tonyrowles.com/aoc/).
+My [Advent of Code](https://adventofcode.com/) solutions in Python, written by hand without AI assistance. AI-written summaries of how I solved each day are at [tonyrowles.com/aoc](https://tonyrowles.com/aoc/).
 
 Solutions live at `problems/<year>/day_<N>/solution.py`.
 
