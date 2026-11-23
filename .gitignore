@@ -1,0 +1,16 @@
+# Session token for fetching puzzles
+.aoc_session
+
+# The puzzle's author asks that puzzle text and inputs not be redistributed, so these
+# stay on this machine. `main.py collect` recreates them.
+problems/**/README.md
+problems/**/*input*.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.python-version
+
+# OS
+.DS_Store

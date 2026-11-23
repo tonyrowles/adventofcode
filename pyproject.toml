@@ -1,0 +1,13 @@
+[project]
+name = "adventofcode"
+version = "0.1.0"
+description = "Advent of Code toolkit and solutions"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "bs4>=0.0.2",
+    "numpy>=2.3.5",
+    "pyperclip>=1.11.0",
+    "requests>=2.32.5",
+    "rich>=14.2.0",
+]
