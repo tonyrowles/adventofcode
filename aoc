@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Shortcuts for the toolkit. Works from any directory; the day defaults to today's
+# puzzle (US Eastern) during December, and the year to AOC_YEAR or 2026.
+#
+#   aoc get [day]          fetch puzzle, inputs and templates
+#   aoc t [part] [day]     run on the test input   (part defaults to 1)
+#   aoc r [part] [day]     run on the real input
+#   aoc save [msg] [day]   commit that day's solution and push
+#   aoc stars              when each star was earned
+#   aoc cd                 print the day's folder:  cd "$(aoc cd)"
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+YEAR="${AOC_YEAR:-2026}"
+
+# Sets DAY to the given day, or today's during December 1-12.
+pick_day() {
+	if [[ -n ${1:-} ]]; then DAY="$1"; return; fi
+	local month day
+	read -r month day < <(TZ=America/New_York date '+%-m %-d')
+	if [[ $month == 12 && $day -le 12 ]]; then DAY="$day"; else
+		echo "aoc: no puzzle today; give the day, e.g. 'aoc get 3'" >&2
+		exit 1
+	fi
+}
+
+toolkit() { (cd "$ROOT" && uv run --quiet main.py "$@"); }
+
+cmd="${1:-help}"
+shift || true
+case "$cmd" in
+	get)
+		pick_day "${1:-}"
+		toolkit collect -y "$YEAR" -d "$DAY"
+		;;
+	t | r)
+		pick_day "${2:-}"
+		toolkit run -y "$YEAR" -d "$DAY" -p "${1:-1}" -t "$([[ $cmd == t ]] && echo true || echo false)"
+		;;
+	save)
+		pick_day "${2:-}"
+		file="problems/$YEAR/day_$DAY/solution.py"
+		git -C "$ROOT" add "$file"
+		git -C "$ROOT" commit -m "${1:-Day $DAY}" -- "$file"
+		git -C "$ROOT" push
+		;;
+	stars) toolkit stars -y "$YEAR" "$@" ;;
+	cd)
+		pick_day "${1:-}"
+		echo "$ROOT/problems/$YEAR/day_$DAY"
+		;;
+	*) sed -n '2,10s/^# \{0,1\}//p' "$0" ;;
+esac

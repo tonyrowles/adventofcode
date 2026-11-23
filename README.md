@@ -47,8 +47,24 @@ uv run main.py stars -y 2026 -d 3 --json
 
 Reads when you earned each star from your own private leaderboard, in US Eastern time. The first run asks for the leaderboard's ID: open [adventofcode.com/leaderboard/private](https://adventofcode.com/leaderboard/private), create one if you haven't, and take the number at the end of its [View] link. Results are cached for 15 minutes, as the site asks.
 
+## Shortcuts
+
+`./aoc` wraps the commands above and works from any directory once it's on your PATH (`ln -s "$PWD/aoc" ~/.local/bin/aoc`). The day defaults to today's puzzle during December; the year to `AOC_YEAR` or 2026.
+
+```shell
+aoc get            # collect today's puzzle
+aoc t              # part 1, test input
+aoc r              # part 1, real input
+aoc t 2            # part 2, test input
+aoc save "part 1"  # commit today's solution.py and push
+aoc stars          # when each star was earned
+cd "$(aoc cd)"     # go to today's folder
+```
+
+Add a day number to target another day: `aoc get 3`, `aoc r 2 3`.
+
 ## Each day
 
-1. `uv run main.py collect -d N -y 2026` once the puzzle unlocks.
-2. Solve it. Jot what you try in `notes.md`, and commit after each part so the history shows how the solution changed.
-3. Push, then run `/aoc-day N` in Claude Code from the website repo to draft the day's write-up from your code, commits and notes.
+1. `aoc get` once the puzzle unlocks.
+2. Solve it, testing with `aoc t` / `aoc r`. Jot what you try in `notes.md`, and `aoc save "part 1"`, `aoc save "part 2"` as you go, so the history shows how the solution changed.
+3. Run `/aoc-day N` in Claude Code from the website repo to draft the day's write-up from your code, commits and notes.
