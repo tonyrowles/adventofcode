@@ -5,7 +5,7 @@
 #   aoc get [day]          fetch puzzle, inputs and templates
 #   aoc t [part] [day]     run on the test input   (part defaults to 1)
 #   aoc r [part] [day]     run on the real input
-#   aoc save [msg] [day]   commit that day's solution and push
+#   aoc save [msg] [day]   commit that day's solution and notes, and push
 #   aoc stars              when each star was earned
 #   aoc cd                 print the day's folder:  cd "$(aoc cd)"
 set -euo pipefail
@@ -39,9 +39,11 @@ case "$cmd" in
 		;;
 	save)
 		pick_day "${2:-}"
-		file="problems/$YEAR/day_$DAY/solution.py"
-		git -C "$ROOT" add "$file"
-		git -C "$ROOT" commit -m "${1:-Day $DAY}" -- "$file"
+		dir="problems/$YEAR/day_$DAY"
+		files=("$dir/solution.py")
+		[[ -f $ROOT/$dir/notes.md ]] && files+=("$dir/notes.md")
+		git -C "$ROOT" add -- "${files[@]}"
+		git -C "$ROOT" commit -m "${1:-Day $DAY}" -- "${files[@]}"
 		git -C "$ROOT" push
 		;;
 	stars) toolkit stars -y "$YEAR" "$@" ;;

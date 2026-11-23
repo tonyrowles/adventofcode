@@ -111,13 +111,13 @@ class AocClient:
         if not solution_path.exists():
             shutil.copy(template_solution, solution_path)
 
-        # ---------------- Notes (local only) ----------------
+        # ---------------- Notes ----------------
         notes_path = dest_day / "notes.md"
         if not notes_path.exists():
             notes_path.write_text(
                 f"# Day {day} notes\n\n"
                 "<!-- Rough thoughts while solving: what you tried, what broke, what clicked.\n"
-                "     Stays on this machine; the AI summary on the site is drafted from it. -->\n\n"
+                "     Committed with your solution; the summary on the site is drafted from it. -->\n\n"
             )
 
         console.print("[bold green]✔ Collect done !\n")

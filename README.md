@@ -20,7 +20,7 @@ Creates `problems/2026/day_1/` with:
 - `test_input.txt`: the example from the puzzle
 - `real_input.txt`: your puzzle input
 - `solution.py`: a template to fill in
-- `notes.md`: for rough thoughts while you solve. It stays on this machine.
+- `notes.md`: for rough thoughts while you solve. It's committed with your solution.
 
 The first run asks for your session token: log in at adventofcode.com, open the browser's dev tools, and copy the `session` cookie. It's saved to `.aoc_session`.
 
@@ -56,7 +56,7 @@ aoc get            # collect today's puzzle
 aoc t              # part 1, test input
 aoc r              # part 1, real input
 aoc t 2            # part 2, test input
-aoc save "part 1"  # commit today's solution.py and push
+aoc save "part 1"  # commit today's solution.py and notes.md, and push
 aoc stars          # when each star was earned
 cd "$(aoc cd)"     # go to today's folder
 ```

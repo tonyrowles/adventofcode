@@ -8,9 +8,6 @@
 problems/**/README.md
 problems/**/*input*.txt
 
-# Rough notes while solving; the site's summaries are drafted from them locally.
-problems/**/notes.md
-
 # Python
 __pycache__/
 *.py[cod]
