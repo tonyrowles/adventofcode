@@ -1,10 +1,15 @@
-# Session token for fetching puzzles
+# Session token, leaderboard ID and cached leaderboard data
 .aoc_session
+.aoc_leaderboard
+.aoc_cache/
 
 # The puzzle's author asks that puzzle text and inputs not be redistributed, so these
 # stay on this machine. `main.py collect` recreates them.
 problems/**/README.md
 problems/**/*input*.txt
+
+# Rough notes while solving; the site's summaries are drafted from them locally.
+problems/**/notes.md
 
 # Python
 __pycache__/

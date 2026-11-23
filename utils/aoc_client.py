@@ -1,4 +1,6 @@
+import json
 import os 
+import time
 import requests
 import importlib.util
 import pyperclip
@@ -28,6 +30,10 @@ def pushd(path: Path):
 class AocClient:
     BASE_URL = "https://adventofcode.com"
     SESSION_FILE = Path(".aoc_session")
+    LEADERBOARD_FILE = Path(".aoc_leaderboard")
+    CACHE_DIR = Path(".aoc_cache")
+    # The site asks that private leaderboard JSON be fetched at most once every 15 minutes.
+    LEADERBOARD_MAX_AGE = 15 * 60
     USER_AGENT = "AocClient/1.0 (+https://github.com/tonyrowles/adventofcode)"
 
     def __init__(self, session_token: str):
@@ -105,6 +111,15 @@ class AocClient:
         if not solution_path.exists():
             shutil.copy(template_solution, solution_path)
 
+        # ---------------- Notes (local only) ----------------
+        notes_path = dest_day / "notes.md"
+        if not notes_path.exists():
+            notes_path.write_text(
+                f"# Day {day} notes\n\n"
+                "<!-- Rough thoughts while solving: what you tried, what broke, what clicked.\n"
+                "     Stays on this machine; the AI summary on the site is drafted from it. -->\n\n"
+            )
+
         console.print("[bold green]✔ Collect done !\n")
 
     # ===========================================================
@@ -162,6 +177,51 @@ class AocClient:
                     return
 
         console.print("[red] [WARNING] No test input found[/red]")
+
+    # ===========================================================
+    #                   STAR TIMESTAMPS
+    # ===========================================================
+    def fetch_stars(self, year: int) -> dict[int, dict[int, int]]:
+        """
+        When each star was earned, from your private leaderboard's JSON:
+        {day: {part: unix_seconds}}. Cached for 15 minutes.
+        """
+        board = self._leaderboard_id()
+        cache = self.CACHE_DIR / f"leaderboard_{year}.json"
+        if cache.exists() and time.time() - cache.stat().st_mtime < self.LEADERBOARD_MAX_AGE:
+            data = json.loads(cache.read_text())
+        else:
+            r = self.session.get(f"{self.BASE_URL}/{year}/leaderboard/private/view/{board}.json")
+            if r.status_code in (302, 400, 401, 403) or not r.headers.get("content-type", "").startswith("application/json"):
+                raise RuntimeError(
+                    "Couldn't read the leaderboard. Check the session token in '.aoc_session' "
+                    f"and the leaderboard ID in '{self.LEADERBOARD_FILE}'."
+                )
+            r.raise_for_status()
+            data = r.json()
+            self.CACHE_DIR.mkdir(exist_ok=True)
+            cache.write_text(json.dumps(data))
+
+        me = data["members"].get(str(data["owner_id"]))
+        if me is None:
+            raise RuntimeError("Leaderboard has no entry for its owner")
+        return {
+            int(day): {int(part): info["get_star_ts"] for part, info in parts.items()}
+            for day, parts in me["completion_day_level"].items()
+        }
+
+    def _leaderboard_id(self) -> str:
+        if self.LEADERBOARD_FILE.exists():
+            return self.LEADERBOARD_FILE.read_text().strip()
+        console.print(Panel(
+            "Your own private leaderboard records when you earned each star.\n"
+            "Open [yellow]https://adventofcode.com/leaderboard/private[/yellow], create your leaderboard if you\n"
+            "haven't, and click [yellow][View][/yellow]. The number at the end of that URL is the ID.",
+            title="🏆 Leaderboard ID"
+        ))
+        board = Prompt.ask("Leaderboard ID").strip()
+        self.LEADERBOARD_FILE.write_text(board)
+        return board
 
     @staticmethod
     def run_solution(year: int, day: int, part: int, test: bool,
