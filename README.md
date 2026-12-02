@@ -56,7 +56,7 @@ aoc get            # collect today's puzzle
 aoc t              # part 1, test input
 aoc r              # part 1, real input
 aoc t 2            # part 2, test input
-aoc save "part 1"  # commit today's solution.py and notes.md, and push to main
+aoc save "part 1"  # commit and push today's solution.py and notes.md, then refresh README.md
 aoc stars          # when each star was earned
 cd "$(aoc cd)"     # go to today's folder
 ```

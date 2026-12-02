@@ -5,7 +5,7 @@
 #   aoc get [day]          fetch puzzle, inputs and templates
 #   aoc t [part] [day]     run on the test input   (part defaults to 1)
 #   aoc r [part] [day]     run on the real input
-#   aoc save [msg] [day]   commit that day's solution and notes, and push to main
+#   aoc save [msg] [day]   commit and push that day's solution and notes, then refresh its puzzle text
 #   aoc stars              when each star was earned
 #   aoc cd                 print the day's folder:  cd "$(aoc cd)"
 set -euo pipefail
@@ -45,6 +45,10 @@ case "$cmd" in
 		git -C "$ROOT" add -- "${files[@]}"
 		git -C "$ROOT" commit -m "${1:-Day $DAY}" -- "${files[@]}"
 		git -C "$ROOT" push origin HEAD:main
+		# Re-fetch the puzzle so README.md has part 2 once it's unlocked. Leaves the
+		# inputs, solution and notes alone. The save has already been pushed if this fails.
+		toolkit collect -y "$YEAR" -d "$DAY" ||
+			echo "aoc: saved, but couldn't refresh the puzzle text; try 'aoc get $DAY'" >&2
 		;;
 	stars) toolkit stars -y "$YEAR" "$@" ;;
 	cd)
