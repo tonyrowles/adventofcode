@@ -15,7 +15,40 @@ class Solution:
     self.file = open(self.filename,'r').read()
     self.lines = self.file.splitlines()
 
-  def is_square(self, points: list) -> bool:
+  def count_squares(self, y, x, n, grid) -> int:
+
+#   ..#.#   (
+#   .....
+#   ..#.#
+    
+    count = 0
+    
+    for d in range(n):
+      p1 = (y, x)
+      p2 = (p1[0] + d, p1[1] + n-d)
+      p3 = (p2[0] + n-d, p2[1] - d)
+      p4 = (p3[0] - d, p3[1] - (n-d))
+      
+ #     if d==1 and n==4:
+ #       print(p1, p2, p3, p4)
+      
+      test = ""
+      
+      coords = [p1[0],p1[1],p2[0],p2[1],p3[0],p3[1],p4[0],p4[1]]
+      
+      if sorted(coords)[0] < 0 or sorted(coords)[-1] >= len(grid):
+        pass
+      else:
+        test += grid[p1[0]][p1[1]]
+        test += grid[p2[0]][p2[1]]
+        test += grid[p3[0]][p3[1]]
+        test += grid[p4[0]][p4[1]]
+        
+        if test == '####':
+          count += 1
+   
+    return count
+  
     if len(set(points)) < 4: return False
     coords = []
     for p in points:
@@ -31,27 +64,34 @@ class Solution:
     # .....
     # #...#   (0,5)    (5,5)
 
-    x = 0
-    y = 0
-    pts = []
-    for ln in self.lines:
-      for ch in ln:
-        if ch == '#':
-          pts.append((x,y))
-        x += 1
-      x = 0
-      y += 1
-    
     count = 0
-    for candidate in itertools.combinations_with_replacement(pts, 4):
-      if self.is_square(candidate):
-        count += 1
-        print(candidate)      
+    rows = len(self.lines)
+    cols = len(self.lines[0])
     
+    for y in range(rows):
+      for x in range(cols):
+        if self.lines[y][x] == '#':
+          for n in range(x+1, cols):
+            if self.lines[y][n] == '#':
+              try:
+                if self.lines[y + (n-x)][x] == '#' and self.lines[y + (n-x)][n] == '#':
+                  count += 1
+              except IndexError:
+                pass
+                
     return count
   
   def part2(self):
-    pass
+    count = 0
+    rows = len(self.lines)
+    cols = len(self.lines[0])
+    
+    for y in range(rows):
+      for x in range(cols):
+        if self.lines[y][x] == '#':
+          for n in range(1, cols+1):
+            count += self.count_squares(y, x, n, self.lines)
+    return count
   
 if __name__ == '__main__':
   parser = argparse.ArgumentParser('Solution file')
