@@ -59,12 +59,26 @@ class Solution:
       print(total)
     return total
   
-  def part2(self):
-    barcode = "\n".join(self.lines)
-    print(barcode)
+  def find_code(self, code, barcode, n):
+    for n, char in enumerate(barcode[n:]):
+      if char != '?':
+        code += char
+        if self.is_valid(code, barcode):
+          return len(code)
+        else:
+          return self.find_code(code, barcode, n)
+      else:
+        for c in "brygov":
+          return self.find_code(code+c, barcode, n)
 
-    pass
-  
+  def part2(self):
+    total = 0
+    barcode = "".join(self.lines)
+    #chars = self.get_chars(barcode)
+    
+    return self.find_code("", barcode, 0)
+
+
 if __name__ == '__main__':
   parser = argparse.ArgumentParser('Solution file')
   parser.add_argument('-part', required=True, type=int, help='Part (1/2)')
