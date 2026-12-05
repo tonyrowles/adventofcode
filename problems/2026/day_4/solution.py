@@ -1,5 +1,6 @@
 import argparse
 import re
+import itertools
 
 class Solution:
   filename_real_input = 'real_input.txt'
@@ -14,10 +15,54 @@ class Solution:
     self.file = open(self.filename,'r').read()
     self.lines = self.file.splitlines()
     
+  @staticmethod
+  def get_chars(line):
+    chars = []
+    for c in line:
+      if c != '?':
+        chars.append(c)
+
+    return set(chars)
+
+  @staticmethod
+  def is_valid(instrs, line):
+    test = True
+    length = len(instrs)
+    for n in range(len(line)):
+      ch = instrs[n % length]
+      if line[n] == '?' or line[n] == ch:
+        continue
+      else:
+        test = False
+
+    return test
+
   def part1(self):
-    pass
+    total = 0
+    for line in self.lines:
+      chars = self.get_chars(line)
+      if chars == set():
+        total += 1
+        continue
+      print("testing: " + line)
+      for n in range(1,len(line)):
+        found = False
+        for test in itertools.product(chars, repeat=n):
+          if self.is_valid(test, line):
+            found = True
+            break
+        if found == True:
+          total += n
+          break
+      if found == False:
+        total += len(line)
+      print(total)
+    return total
   
   def part2(self):
+    barcode = "\n".join(self.lines)
+    print(barcode)
+
     pass
   
 if __name__ == '__main__':
