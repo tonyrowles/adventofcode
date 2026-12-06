@@ -58,27 +58,71 @@ class Solution:
         total += len(line)
       print(total)
     return total
-  
-  def find_code(self, code, barcode, n):
-    for n, char in enumerate(barcode[n:]):
-      if char != '?':
-        code += char
-        if self.is_valid(code, barcode):
-          return len(code)
-        else:
-          return self.find_code(code, barcode, n)
-      else:
-        for c in "brygov":
-          return self.find_code(code+c, barcode, n)
+
+  def test_string(self, chars, barcode):
+    if self.is_valid(str(chars), barcode):
+      return len(chars)
+    if chars == []:
+      return 0
+    char = chars.pop()
+
+    if char == '?':
+      for c in ['b','r','y','g','o','v']:
+        chars.append(c)
+        print(chars)
+        return self.test_string(chars, barcode)
+    else:
+      return self.test_string(chars, barcode)
+
+  def test_char(self, char, pos, length, barcode):
+    test = True
+    while True:
+      pos += length
+      if pos >= len(barcode):
+        break
+      if barcode[pos] != '?' and barcode[pos] != char:
+        test = False
+        break
+    
+    return test
 
   def part2(self):
     total = 0
     barcode = "".join(self.lines)
-    #chars = self.get_chars(barcode)
+    chars = list(barcode)
+  
+    for n in range(1,len(barcode)):
+      test = True
+      for i in range(n):
+        char = barcode[i]
+        if char != '?':
+          test = self.test_char(char, i, n, barcode)
+          if test == False:
+            break
+        else:
+          q = False
+          for ch in ['b','r','y','g','o','v']:
+            q = self.test_char(ch, i, n, barcode)
+            if q == True:
+              break
+          test = q
+          if test == False:
+            break
+      if test == True:
+        return n
+      
+
+        
+
+
+
+
+
     
-    return self.find_code("", barcode, 0)
+        
 
-
+#   rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r    
+#                   ---
 if __name__ == '__main__':
   parser = argparse.ArgumentParser('Solution file')
   parser.add_argument('-part', required=True, type=int, help='Part (1/2)')
