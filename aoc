@@ -5,7 +5,7 @@
 #   aoc get [day]          fetch puzzle, inputs and templates
 #   aoc t [part] [day]     run on the test input   (part defaults to 1)
 #   aoc r [part] [day]     run on the real input
-#   aoc save [msg] [day]   commit and push that day's solution and notes, then refresh its puzzle text
+#   aoc save [msg] [-d day]  commit and push that day's solution and notes, then refresh its puzzle text
 #   aoc stars              when each star was earned
 #   aoc cd                 print the day's folder:  cd "$(aoc cd)"
 set -euo pipefail
@@ -38,12 +38,31 @@ case "$cmd" in
 		toolkit run -y "$YEAR" -d "$DAY" -p "${1:-1}" -t "$([[ $cmd == t ]] && echo true || echo false)"
 		;;
 	save)
-		pick_day "${2:-}"
+		# The day comes from -d N (anywhere), or a second word after the message.
+		msg="" day=""
+		while (($#)); do
+			case $1 in
+				-d | --day)
+					[[ -n ${2:-} ]] || { echo "aoc: $1 needs a day, e.g. 'aoc save -d 3'" >&2; exit 1; }
+					day="$2"
+					shift 2
+					;;
+				*)
+					if [[ -z $msg ]]; then msg="$1"; elif [[ -z $day ]]; then day="$1"; fi
+					shift
+					;;
+			esac
+		done
+		pick_day "$day"
 		dir="problems/$YEAR/day_$DAY"
+		if [[ ! -f $ROOT/$dir/solution.py ]]; then
+			echo "aoc: no $dir/solution.py to save" >&2
+			exit 1
+		fi
 		files=("$dir/solution.py")
 		[[ -f $ROOT/$dir/notes.md ]] && files+=("$dir/notes.md")
 		git -C "$ROOT" add -- "${files[@]}"
-		git -C "$ROOT" commit -m "${1:-Day $DAY}" -- "${files[@]}"
+		git -C "$ROOT" commit -m "${msg:-Day $DAY}" -- "${files[@]}"
 		git -C "$ROOT" push origin HEAD:main
 		# Re-fetch the puzzle so README.md has part 2 once it's unlocked. Leaves the
 		# inputs, solution and notes alone. The save has already been pushed if this fails.

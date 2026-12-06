@@ -61,7 +61,7 @@ aoc stars          # when each star was earned
 cd "$(aoc cd)"     # go to today's folder
 ```
 
-Add a day number to target another day: `aoc get 3`, `aoc r 2 3`.
+Add a day number to target another day: `aoc get 3`, `aoc r 2 3`, `aoc save "part 2" -d 3`.
 
 ## Each day
 
