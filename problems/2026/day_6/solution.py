@@ -2,10 +2,12 @@ import argparse
 import re
 import networkx as nx
 import matplotlib.pyplot as plt
+from z3 import Int, Abs, Solver, sat
 
 class Solution:
   filename_real_input = 'real_input.txt'
   filename_test_input = 'test_input.txt'
+  test = False
   
   @staticmethod
   def get_nums(string: str) -> list[int]:
@@ -15,6 +17,7 @@ class Solution:
     self.filename = self.filename_test_input if test else self.filename_real_input
     self.file = open(self.filename,'r').read()
     self.lines = self.file.splitlines()
+    self.test = test
     
   def part1(self):
     G = nx.Graph()
@@ -43,8 +46,31 @@ class Solution:
     return False
   
   def part2(self):
+    G = nx.Graph()
+    for line in self.lines:
+      src, conns = line.split('-')
+      dests = conns.split(',')
+      for dest in dests:
+        G.add_edge(int(src), int(dest))
 
-    pass
+    one = (11,20) if self.test else (47,30)
+    two = (10,22) if self.test else (29,59)
+    three = (12,20) if self.test else (56,35)
+    one_dist = len(nx.shortest_path(G, 1, 7 if self.test else 2026))-1
+    two_dist = len(nx.shortest_path(G, 2, 7 if self.test else 2026))-1
+    three_dist = len(nx.shortest_path(G, 3, 7 if self.test else 2026))-1
+
+    print(one,two,three)
+    print(one_dist,two_dist,three_dist)
+
+    x, y = Int('x'), Int('y')
+    s = Solver()
+
+    s.add(Abs(x - one[0]) + Abs(y - one[1]) == one_dist)
+    s.add(Abs(x - two[0]) + Abs(y - two[1]) == two_dist)
+    s.add(Abs(x - three[0]) + Abs(y - three[1]) == three_dist)
+
+    print(list(s.solutions([x,y])))
   
 if __name__ == '__main__':
   parser = argparse.ArgumentParser('Solution file')
