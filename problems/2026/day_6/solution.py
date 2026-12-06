@@ -19,16 +19,31 @@ class Solution:
   def part1(self):
     G = nx.Graph()
     for line in self.lines:
-      src = line[0]
-      dests = line[2:].split(',')
+      src, conns = line.split('-')
+      dests = conns.split(',')
       for dest in dests:
-        G.add_edge(src, dest)
+        G.add_edge(int(src), int(dest))
+#    print(G)
+#    print(G.nodes)
+
+#    nx.draw(G, with_labels=True)
+#    plt.savefig("test.png")
+    while len(G) > 1:
+      DV = G.degree()
+      sorted_by_degree = sorted(DV, key=lambda x: x[1])
+      lowest_degree = sorted_by_degree[0][1]
+      for node in sorted_by_degree:
+        if node[1] == lowest_degree:
+          G.remove_node(node[0])
+        else:
+          break
+
     print(G)
-    nx.draw(G, with_labels=True, font_weight='bold')
-    plt.show()
-    pass
+    print(G.nodes)
+    return False
   
   def part2(self):
+
     pass
   
 if __name__ == '__main__':
