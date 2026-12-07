@@ -57,6 +57,9 @@ class Solution:
 
       #print(nodes)
 
+    if "X" in nodes:
+      print(nodes["X"])
+
     return nodes["SHOVEL"]
     pass
   
