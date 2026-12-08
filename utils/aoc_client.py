@@ -161,6 +161,12 @@ class AocClient:
                         f.write("```text\n")
                         f.write(sec.get_text().rstrip() + "\n")
                         f.write("```\n\n")
+                    elif sec.name in ("ul", "ol"):
+                        # Lists often hold the rules (button types, instruction forms).
+                        for n, li in enumerate(sec.find_all("li", recursive=False), 1):
+                            bullet = f"{n}." if sec.name == "ol" else "-"
+                            f.write(f"{bullet} {' '.join(li.get_text().split())}\n")
+                        f.write("\n")
 
         console.print(f"[green]README →[/green] {dest}")
 
