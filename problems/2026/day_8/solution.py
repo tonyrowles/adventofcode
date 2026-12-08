@@ -68,11 +68,14 @@ class Solution:
       cycles = steps_required
       for n in range(1,steps_required+1):
         #addon = "".join(reversed(window[0:n]))
-        window = window[1:]+window[0:n][::-1]
-        if (n % 1000) == 0:
-          print(n)
+        #window = window[1:]+window[0:n][::-1]
+        window = window + window[n-1:n-1+n][::-1]
 
-      print("")
+        if len(window) >= (2*steps_required-1):
+          #cycles = n
+          print(n)
+          break
+
       with open("dump.txt", "w", encoding="utf-8") as f:
         f.write(str(cycles))
         f.write("\n")
@@ -82,12 +85,21 @@ class Solution:
     with open("dump.txt", "r", encoding="utf-8") as f:
       n = int(f.readline().strip())
       window = f.readline().strip()
-
-      #print("")
       #print(window)
-      addon = window[start-n-1:start-n-1+length]
-      #print(addon)
-      return(addon)
+      addon = window[n-1:n-1+n][::-1]
+      prev_addon = window[n-2:n-2+n-1][::-1]
+      last_two = prev_addon+addon
+
+      o_steps = n-2
+      offset = ((o_steps*(o_steps + 1)) // 2) + seed_length + 1
+
+      
+
+      #print(last_two)
+      print(offset)
+      
+      return last_two[start-offset:start-offset+length]
+
       
 
     return
