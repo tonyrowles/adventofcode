@@ -31,6 +31,28 @@ class Solution:
     pass
   
   def part2(self):
+    seed = self.lines[0].split(" ")[1]
+    start = int(self.lines[1].split(" ")[2]) + 100000000000000
+    length = int(self.lines[2].split(" ")[2])
+    
+    window = seed
+
+    for n in range(1,start+length+1):
+      addon = "".join(reversed(window[0:n]))
+      window = window[1:]+addon
+      if n % 100000000 == 0:
+        print(n)
+      if (n + len(window)) >= (start+length):
+        print(n)
+        print(len(window))
+        break
+          
+    #print(window)
+    #adj_start = len(window)-n-1
+    adj_start = start - n - 1
+    print(adj_start)
+    return window[adj_start:adj_start+length]
+
     pass
   
 if __name__ == '__main__':
