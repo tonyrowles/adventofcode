@@ -2,6 +2,7 @@ import argparse
 import re
 import networkx as nx
 import itertools
+from z3 import Int, sat, Solver, IntVector
 
 class Solution:
   filename_real_input = 'real_input.txt'
@@ -61,6 +62,14 @@ class Solution:
     pass
   
   def part2(self):
+    # "A is at" a_x = i, a_y = j
+    # "A is between B and C"
+    #   b_x + c_x = 2*a_x
+    #   b_y + c_y = 2*a_y
+    # "A is __ from B"
+    #   a_x = b_x + i
+    #   a_y = b_y + j
+
 
     nodes = dict()
     betweens = []
@@ -77,9 +86,6 @@ class Solution:
         x, y = instr[2].split(",")
         froms.append((instr[0], int(x), int(y), instr[4]))
         froms.append((instr[4], int(x)*-1, int(y)*-1, instr[0]))
-
-    print(betweens)
-    return False
 
     for n in range(100000):
 
@@ -119,48 +125,60 @@ class Solution:
 
           #print(b)
 
-      #print(nodes)
+      
 
 
+    # try solving with what we know from applying rules in order
 
+    str_nodes = re.findall(r'\b[A-Z]+\b', " ".join(self.lines))
+    un = list(dict.fromkeys(str_nodes)) # preserving order
 
-    G = nx.Graph()
+    x = [Int(f'x_{i}') for i in un]
+    y = [Int(f'y_{i}') for i in un]
+
+    s = Solver()
 
     for line in self.lines:
-      str_nodes = re.findall(r'\b[A-Z]+\b', line)
-      G.add_edges_from(itertools.combinations(str_nodes, 2))
+      instr = line.split(" ")
+      if "is at" in line:
+        i, j = instr[-1].split(",")
+        a = instr[0]
+        s.add(x[un.index(a)] == int(i))
+        s.add(y[un.index(a)] == int(j))
+      elif "is between" in line:
+        a = instr[0]
+        b = instr[3]
+        c = instr[5]
+        s.add(x[un.index(b)] + x[un.index(c)] == 2 * x[un.index(a)])
+        s.add(y[un.index(b)] + y[un.index(c)] == 2 * y[un.index(a)])
+      else:
+        a = instr[0]
+        b = instr[4]
+        i, j = instr[2].split(",")
+        s.add(x[un.index(a)] == x[un.index(b)] + int(i))
+        s.add(y[un.index(a)] == y[un.index(b)] + int(j))
 
-    visited = []
+    for node, coords in nodes.items():
+      a = un.index(node)
+      i = coords[0]
+      j = coords[1]
+      s.add(x[a] == i)
+      s.add(y[a] == j)
 
-    def print_neighbors(node, G, visited):
-      ns = G.neighbors(node)
-      if not ns:
-        return
 
-      for n in ns:
-        if n not in visited:
-          visited.append(n)
-          #print(n)
-          print_neighbors(n, G, visited)
+    if s.check() == sat:
+      m = s.model()
+      shovel = un.index("X")
+      shovel_x = m.eval(x[shovel], model_completion=True).as_long()
+      shovel_y = m.eval(y[shovel], model_completion=True).as_long()
+      return (shovel_x, shovel_y)
 
-    print_neighbors("X", G, visited)
+    else:
+      print('failed to solve')
+      print(s)
 
-#    print(visited)
 
-    visited_nodes = dict.fromkeys(visited)
-    for n in visited:
-      if n in nodes:
-        coords = nodes[n]
-        visited_nodes[n] = coords
 
-    for vn, vk in visited_nodes.items():
-      print(vn, vk)
-    
-    print(len(visited))
-    visited_but_unknown = [n for n in visited if n not in nodes]
-    print(len(visited_but_unknown))
-
-    return False
   
 if __name__ == '__main__':
   parser = argparse.ArgumentParser('Solution file')
