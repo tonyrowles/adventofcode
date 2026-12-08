@@ -2,7 +2,7 @@ import argparse
 import re
 import networkx as nx
 import itertools
-from z3 import Int, sat, Solver, IntVector
+from z3 import Int, sat, Solver, IntVector, IntVal, Real
 
 class Solution:
   filename_real_input = 'real_input.txt'
@@ -70,116 +70,69 @@ class Solution:
     #   a_x = b_x + i
     #   a_y = b_y + j
 
-
-    nodes = dict()
+    G = nx.Graph()   # I think extraneous instructions are screwing up solver, so graph the relationships so we can filter to instructions that actually impact X
     betweens = []
     froms = []
+    exacts = []
 
     for line in self.lines:
       instr = line.split(" ")
       if "is at" in line:
         x, y = instr[-1].split(",")
-        nodes[instr[0]] = (int(x), int(y))
+        G.add_node(instr[0])
+        exacts.append((instr[0], int(x), int(y)))
       elif "is between" in line:        
-        betweens.append((instr[0], instr[3], instr[5]))
+        a, b, c = instr[0], instr[3], instr[5]
+        G.add_edges_from([(a, b), (a, c)])
+        betweens.append((a, b, c))
       else: # is...from
         x, y = instr[2].split(",")
-        froms.append((instr[0], int(x), int(y), instr[4]))
-        froms.append((instr[4], int(x)*-1, int(y)*-1, instr[0]))
+        a, b = instr[0], instr[4]
+        G.add_edge(a, b)
+        froms.append((a, int(x), int(y), b))
 
-    for n in range(100000):
+    connected = nx.node_connected_component(G, "X")
 
-      for f in froms:
-        if f[0] not in nodes and f[3] in nodes:
-          (x1, y1) = nodes[f[3]]
-          x2 = x1 + f[1]
-          y2 = y1 + f[2]
-          nodes[f[0]] = (x2, y2)
-        elif f[0] in nodes and f[3] not in nodes:
-          (x1, y1) = nodes[f[0]]
-          x2 = x1 + f[1]*-1
-          y2 = y1 + f[2]*-1
-          nodes[f[3]] = (x2, y2)
-
-      for b in betweens:
-        if b[0] not in nodes and b[1] in nodes and b[2] in nodes:
-          (x1, y1) = nodes[b[1]] 
-          (x2, y2) = nodes[b[2]]
-          x0 = (x2+x1)//2
-          y0 = (y2+y1)//2
-          nodes[b[0]] = (x0, y0)
-        elif b[0] in nodes and b[1] not in nodes and b[2] in nodes:
-          # 1 is between ? and 2
-          (x0, y0) = nodes[b[0]]
-          (x2, y2) = nodes[b[2]]
-          x1 = x0*2 - x2
-          y1 = y0*2 - y2
-          nodes[b[1]] = (x1, y1)
-        elif b[0] in nodes and b[1] in nodes and b[2] not in nodes:
-          (x0, y0) = nodes[b[0]]
-          (x1, y1) = nodes[b[1]]
-          x2 = x0*2 - x1
-          y2 = y0*2 - y1
-          nodes[b[2]] = (x2, y2)
-
-
-          #print(b)
-
-      
-
-
-    # try solving with what we know from applying rules in order
-
-    str_nodes = re.findall(r'\b[A-Z]+\b', " ".join(self.lines))
-    un = list(dict.fromkeys(str_nodes)) # preserving order
-
-    x = [Int(f'x_{i}') for i in un]
-    y = [Int(f'y_{i}') for i in un]
+    x = {node: Real(f"x_{node}") for node in connected} # after much debugging, found that using Int was causing problems with the "between" instructions
+    y = {node: Real(f"y_{node}") for node in connected}
 
     s = Solver()
 
-    for line in self.lines:
-      instr = line.split(" ")
-      if "is at" in line:
-        i, j = instr[-1].split(",")
-        a = instr[0]
-        s.add(x[un.index(a)] == int(i))
-        s.add(y[un.index(a)] == int(j))
-      elif "is between" in line:
-        a = instr[0]
-        b = instr[3]
-        c = instr[5]
-        s.add(x[un.index(b)] + x[un.index(c)] == 2 * x[un.index(a)])
-        s.add(y[un.index(b)] + y[un.index(c)] == 2 * y[un.index(a)])
-      else:
-        a = instr[0]
-        b = instr[4]
-        i, j = instr[2].split(",")
-        s.add(x[un.index(a)] == x[un.index(b)] + int(i))
-        s.add(y[un.index(a)] == y[un.index(b)] + int(j))
+    for fr in froms:
+      if fr[0] not in connected:
+        continue
+      a, i, j, b = fr
+      s.add(x[a] == x[b] + i, y[a] == y[b] + j)
+      if s.check() != sat:
+        print("contradiction")
+        print(fr)
+        return
 
-    for node, coords in nodes.items():
-      a = un.index(node)
-      i = coords[0]
-      j = coords[1]
-      s.add(x[a] == i)
-      s.add(y[a] == j)
+    for btw in betweens:
+      if btw[0] not in connected:
+        continue
+      a, b, c = btw
+      s.add(x[b] + x[c] == 2 * x[a], y[b] + y[c] == 2 * y[a])
+      if s.check() != sat:
+        print("contradiction")
+        print(btw)
+        return
 
+    for ex in exacts:
+      if ex[0] not in connected:
+        continue
+      a, i, j = ex
+      s.add(x[a] == i, y[a] == j)
+      if s.check() != sat:
+        print("contradiction")
+        print(ex)
+        return
 
     if s.check() == sat:
       m = s.model()
-      shovel = un.index("X")
-      shovel_x = m.eval(x[shovel], model_completion=True).as_long()
-      shovel_y = m.eval(y[shovel], model_completion=True).as_long()
-      return (shovel_x, shovel_y)
-
-    else:
-      print('failed to solve')
-      print(s)
+      return m.eval(x["X"]), m.eval(y["X"])
 
 
-
-  
 if __name__ == '__main__':
   parser = argparse.ArgumentParser('Solution file')
   parser.add_argument('-part', required=True, type=int, help='Part (1/2)')
