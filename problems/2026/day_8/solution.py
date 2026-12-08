@@ -1,4 +1,5 @@
 import argparse
+import math
 import re
 
 class Solution:
@@ -36,22 +37,66 @@ class Solution:
     length = int(self.lines[2].split(" ")[2])
     
     window = seed
+    seed_length = len(seed)
+    pwd_length = seed_length
 
-    for n in range(1,start+length+1):
-      addon = "".join(reversed(window[0:n]))
-      window = window[1:]+addon
-      if n % 100000000 == 0:
-        print(n)
-      if (n + len(window)) >= (start+length):
-        print(n)
-        print(len(window))
-        break
-          
+    # n + n+1 + n+2... = kn + k
+    # 
+
+    # 2*pwd_l = n(n+1) + 2*seed_l
+
+    # 2*pwd_l = n^2 + n + 2*seed_l
+
+    # n^2 + n - 2(pwd_l - seed_l) = 0
+
+    # quadratic formula
+
+    # n = -1 +/- sqrt(1 - 4*-2(pwd_l-seed_l)) / 2
+
+    def steps_to_reach_length(seed_length, target_length):
+      if seed_length > target_length:
+        return 0
+      return (math.isqrt(8 * (target_length - seed_length) - 1) + 1) // 2
+
+    
+    steps_required = steps_to_reach_length(seed_length, start+length) #real_input = 14142136
+    print(steps_required)
+    # at step n, you are slicing from index n-1 + n characters  (need str length 2n-1)
+    calculation_run = True
+
+    if (calculation_run):
+      cycles = steps_required
+      for n in range(1,steps_required+1):
+        #addon = "".join(reversed(window[0:n]))
+        window = window[1:]+window[0:n][::-1]
+        if (n % 1000) == 0:
+          print(n)
+
+      print("")
+      with open("dump.txt", "w", encoding="utf-8") as f:
+        f.write(str(cycles))
+        f.write("\n")
+        f.write(window)
+        f.write("\n")
+    
+    with open("dump.txt", "r", encoding="utf-8") as f:
+      n = int(f.readline().strip())
+      window = f.readline().strip()
+
+      #print("")
+      #print(window)
+      addon = window[start-n-1:start-n-1+length]
+      #print(addon)
+      return(addon)
+      
+
+    return
+
     #print(window)
     #adj_start = len(window)-n-1
-    adj_start = start - n - 1
-    print(adj_start)
-    return window[adj_start:adj_start+length]
+    #adj_start = start - n - 1
+    #print(adj_start)
+    #return window[adj_start:adj_start+length]
 
     pass
   
