@@ -15,6 +15,48 @@ class Solution:
     self.file = open(self.filename,'r').read()
     self.lines = self.file.splitlines()
     
+  def char(self, pt, grid):
+    x, y = pt
+    return grid[y][x]
+
+  def infer(self, pt, grid):
+    x, y = pt
+    U = grid[y-1][x]
+    D = grid[y+1][x]
+    L = grid[y][x-1]
+    R = grid[y][x+1]
+
+    U_pt = (x, y-1)
+    D_pt = (x, y+1)
+    L_pt = (x-1, y)
+    R_pt = (x+1, y)
+
+    openings = set()
+    if U in ['.', '|', 'F', '7']:
+      openings.add("U")
+    if D in ['.', '|', 'L', 'J']:
+      openings.add("D")
+    if L in ['.', '-', 'L', 'F']:
+      openings.add("L")
+    if R in ['.', '-', '7', 'J']:
+      openings.add("R")
+    
+    inferred = '?'
+    if openings == set(['U', 'D']):
+      inferred = '|'
+    if openings == set(['L', 'R']):
+      inferred = '-'
+    if openings == set(['U', 'R']):
+      inferred = 'L'
+    if openings == set(['U', 'L']):
+      inferred = 'J'
+    if openings == set(['D', 'R']):
+      inferred = 'F'
+    if openings == set(['D', 'L']):
+      inferred = '7'
+
+    return inferred
+
   def part1(self):
     grid = []
     min_x, min_y, max_x, max_y = (1, 1, len(self.lines[0]), len(self.lines))   
@@ -30,11 +72,10 @@ class Solution:
       for x, sym in enumerate(row):
         if (x < min_x or x > max_x):
           continue
+        grid[y][x] = self.infer((x, y), grid)
 
-        
-        pass
-
-    pass
+    for g in grid:
+      print(g)
   
   def part2(self):
     pass
