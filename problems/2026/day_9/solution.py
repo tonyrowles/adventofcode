@@ -156,6 +156,7 @@ class Solution:
     return total
 
   def part2(self):
+    
     pass
   
 if __name__ == '__main__':
