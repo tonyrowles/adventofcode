@@ -36,7 +36,7 @@ class Solution:
       candidates.append('F')
     if 'U' in openings and 'R' in openings:
       candidates.append('L')
-    if 'U' in openings and 'R' in openings:
+    if 'U' in openings and 'L' in openings:
       candidates.append('J')
 
     if candidates:
@@ -50,6 +50,39 @@ class Solution:
       for i in j:
         print(i, end="")
       print("")
+
+  def printG(self, G):
+    grid = [["#" for _ in range(len(self.lines[0])+2)] for _ in range(len(self.lines)+2)]
+    for pt in G.nodes:
+      x, y = pt
+      ch = G.nodes[pt].get('char', ' ')
+      grid[y][x] = ch
+
+    self.print_grid(grid)
+
+  def get_neighbors(self, pt, sym):
+    x, y = pt
+    neighbors = set()
+    if sym == 'L':
+      neighbors.add((x,y-1)) #above
+      neighbors.add((x+1,y)) #right
+    if sym == '7':
+      neighbors.add((x,y+1)) #below
+      neighbors.add((x-1,y)) #left
+    if sym == 'F':
+      neighbors.add((x,y+1)) #below
+      neighbors.add((x+1,y)) #right
+    if sym == 'J':
+      neighbors.add((x-1,y)) #left
+      neighbors.add((x,y-1)) #above
+    if sym == '|':
+      neighbors.add((x,y-1)) #above
+      neighbors.add((x,y+1)) #below
+    if sym == '-':
+      neighbors.add((x-1,y)) #left
+      neighbors.add((x+1,y)) #right
+
+    return(list(neighbors))
 
   def openings(self, pt, grid):
     x, y = pt
@@ -75,19 +108,57 @@ class Solution:
 
     return openings    
 
-  def infer_grid(self, grid, unk):
-    changed = False
-    for y, row in enumerate(grid):
-      if (y < 1 or y > len(self.lines)):
-        continue
-      for x, sym in enumerate(row):
-        if (x < 1 or x > len(self.lines[0])):
-          continue
+  def inferG(self, pt, G):
+    x, y = pt
+    U = G.nodes[(x, y-1)].get("char", "") if (x, y-1) in G else ""
+    D = G.nodes[(x, y+1)].get("char", "") if (x, y+1) in G else ""
+    L = G.nodes[(x-1, y)].get("char", "") if (x-1, y) in G else ""
+    R = G.nodes[(x+1, y)].get("char", "") if (x+1, y) in G else ""
+
+    openings = set()
+    if U in ['|', 'F', '7']:
+      openings.add("U")
+    if D in ['|', 'L', 'J']:
+      openings.add("D")
+    if L in ['-', 'L', 'F']:
+      openings.add("L")
+    if R in ['-', '7', 'J']:
+      openings.add("R")
     
-        if sym == '.' and unk[(x,y)] == 2:
-          grid[y][x] = self.infer2((x,y), grid)
-          changed = True
-          unk.remove((x,y))
+    inferred = '.'
+    if openings == set(['U', 'D']):
+      inferred = '|'
+    if openings == set(['L', 'R']):
+      inferred = '-'
+    if openings == set(['U', 'R']):
+      inferred = 'L'
+    if openings == set(['U', 'L']):
+      inferred = 'J'
+    if openings == set(['D', 'R']):
+      inferred = 'F'
+    if openings == set(['D', 'L']):
+      inferred = '7'
+
+    return inferred
+
+
+  def infer_grid(self, G):
+    changed = False
+    
+    for y in range(1, len(self.lines)+1):
+      for x in range(1, len(self.lines[0])+1):
+        if (x,y) not in G:
+          continue
+        oldchar = G.nodes[(x,y)].get("char")
+        if oldchar == ".":
+          newchar = self.inferG((x,y), G)
+          if newchar != oldchar:
+            G.add_node((x,y), char=newchar, options=[])
+            neighbors = self.get_neighbors((x,y), newchar)
+            for n in neighbors:
+              if n in G:
+                G.add_edge((x,y), n)
+            changed = True
 
     return changed
 
@@ -236,62 +307,90 @@ class Solution:
       for x, sym in enumerate(row):
         if (x < min_x or x > max_x):
           continue
-
-        if sym == '.':
-          openings = self.openings((x,y), grid)
-          unk[(x,y)] = len(openings)
-
-    self.print_grid(grid)
-
-    def is_invalid(grid, unk):
-      pass
-
-    def is_valid(grid, unk):
-      if any(unk.values()):
-        return False
-
-      G = nx.Graph()
-      for y, row in enumerate(grid):
-      if (y < 1 or y > len(self.lines)):
-        continue
-      for x, sym in enumerate(row):
-        if (x < 1 or x > len(self.lines[0])):
+        if sym == '#':
           continue
 
-        G.add_node()
+        openings = []
+        opts = []
+        if sym == '.':
+          openings = self.openings((x,y), grid)
+          opts = self.options(openings, [])
+        
+        neighbors = self.get_neighbors((x,y), sym)
 
-    def update(grid, unk):
+        G.add_node((x,y), char=sym, options=opts)
+
+        for n in neighbors:
+          G.add_edge((x,y), n)
+
+        #print(G.nodes[(x,y)])
+
+    #self.print_grid(grid)
+    #print(G.nodes(data=True))    
+    
+    def is_invalid(G):
+      for node, data in G.nodes(data=True):
+        char = data.get("char", ".")
+        if char == ".":
+          continue
+        for n in self.get_neighbors(node, char):
+          if n not in G:
+            return True
+          n_char = G.nodes[n].get("char", ".")
+          if n_char != "." and node not in self.get_neighbors(n, n_char):
+            return True # mismatched adjacent tiles
+      return False
+
+    def is_valid(G):
+      if any(data.get("char") == "." for _, data in G.nodes(data=True)):
+        return False #haven't filled all spots
+      
+      return nx.is_connected(G) and all(deg == 2 for _, deg in G.degree()) #closed loop and everything has exactly 2 connections
+
+    def update(G):
       while True:
-        updated = self.infer_grid(grid, unk)
+        updated = self.infer_grid(G)
 
-        if is_invalid(grid, unk):
+        if is_invalid(G):
           break
 
         if not updated:
           break
 
-      return (grid, unk)
+      return G
 
-    def solve(grid, unk):
-      grid, unk = update(grid, unk)
+    def solve(G):
+      G = update(G)
 
-      if is_invalid(grid, unk): #test for invalidity
+      if is_invalid(G): #test for invalidity        
         return None
 
-      if is_valid(grid, unk): #test for success
-        return (grid, unk)
+      if is_valid(G): #test for success
+        return G
 
-      item = next((k for k, v in unk.items() if v == 3), None) #get next 3-uncertainty item
-      if item == None:
-        item = next((k for k, v in unk.items() if v == 4), None) #get next 4-uncertainty items
-      if item == None:
-        return (grid, unk) if is_valid(grid, unk) else None
+      #print(G)
+      #print(G.nodes(data=True))
 
-      for option in self.options(self.openings(item, grid)):
-        next_grid = deepcopy(grid)
-        next_unk = deepcopy(unk)
+      next_nodes = sorted(
+        (n for n, data in G.nodes(data=True) if data.get("options")),
+         key=lambda n: len(G.nodes[n]["options"])
+      )
 
-        result = solve(next_grid, next_unk)
+      if len(next_nodes) == 0:
+        return G if is_valid(G) else None
+      else:
+        next_node = next_nodes[0]
+
+      for option in G.nodes[next_node].get("options", []):        
+        next_G = deepcopy(G)
+        next_G.nodes[next_node]["char"] = option
+        next_G.nodes[next_node]["options"] = []
+        neighbors = self.get_neighbors(next_node, option)
+        for n in neighbors:
+          if n in G:
+            next_G.add_edge(next_node, n)
+
+        result = solve(next_G)
 
         if result is not None:
           return result
@@ -299,9 +398,25 @@ class Solution:
       #backtrack
       return None
 
-    solution, _ = solve(grid, unk)
-    self.print_grid(solution)
+    solution = solve(G)
+    if solution:
+      self.printG(solution)
 
+      base_times = {'|':2, '-':3, 'F':5, '7':7, 'L':11, 'J':13}
+      total = 0
+    
+      for pt, data in solution.nodes(data=True):
+        x, y = pt
+        char = data.get("char")
+        pos = 1 + (y-1) + (x-1)*1000
+        total += pos * base_times[char]
+
+      return total
+
+    else:
+      return False
+    #print("Nodes:", list(G.nodes(data=True)))
+    #print("Edges:", list(G.edges(data=True)))
   
 if __name__ == '__main__':
   parser = argparse.ArgumentParser('Solution file')
