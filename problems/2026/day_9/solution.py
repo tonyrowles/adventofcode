@@ -7,6 +7,14 @@ import random
 class Solution:
   filename_real_input = 'real_input.txt'
   filename_test_input = 'test_input.txt'
+  OPENINGS = {
+    '|': {'U','D'},
+    '-': {'L','R'},
+    'L': {'U','R'},
+    'J': {'U','L'},
+    'F': {'D','R'},
+    '7': {'D','L'}
+  }
   
   @staticmethod
   def get_nums(string: str) -> list[int]:
@@ -43,7 +51,7 @@ class Solution:
       untried = [item for item in candidates if item not in tried]
       return set(untried)
     else:
-      return set(['.'])
+      return set()
 
   def print_grid(self, grid):
     for j in grid:
@@ -315,18 +323,13 @@ class Solution:
         if sym == '.':
           openings = self.openings((x,y), grid)
           opts = self.options(openings, [])
-        
-        neighbors = self.get_neighbors((x,y), sym)
 
         G.add_node((x,y), char=sym, options=opts)
 
-        for n in neighbors:
-          G.add_edge((x,y), n)
-
-        #print(G.nodes[(x,y)])
-
-    #self.print_grid(grid)
-    #print(G.nodes(data=True))    
+    for pt, data in G.nodes(data=True):
+      for node in self.get_neighbors(pt, data["char"]):
+        if node in G:
+          G.add_edge(pt, node)
     
     def is_invalid(G):
       for node, data in G.nodes(data=True):
@@ -339,6 +342,13 @@ class Solution:
           n_char = G.nodes[n].get("char", ".")
           if n_char != "." and node not in self.get_neighbors(n, n_char):
             return True # mismatched adjacent tiles
+
+      for conn in nx.connected_components(G):
+        if len(conn) < len(G): #subsection of main graph
+          if all(G.nodes[node].get("char") != "." and G.degree[node] == 2 for node in conn):
+            return True #all nodes filled in on an orphaned loop, can never finish graph
+
+
       return False
 
     def is_valid(G):
@@ -347,22 +357,60 @@ class Solution:
       
       return nx.is_connected(G) and all(deg == 2 for _, deg in G.degree()) #closed loop and everything has exactly 2 connections
 
+    def get_valid_options(pt, G):
+      x, y = pt
+      checks = [
+        ('U', (x, y-1), {'|', 'F', '7'}),
+        ('D', (x, y+1), {'|', 'L', 'J'}),
+        ('L', (x-1, y), {'-', 'L', 'F'}),
+        ('R', (x+1, y), {'-', '7', 'J'}),
+      ]
+
+      required = set()
+      possible = set()
+
+      for neighbor, node, possibles in checks:
+        if node not in G:
+          continue
+        node_char = G.nodes[node].get("char", ".")
+        if node_char == ".":
+          possible.add(neighbor)
+        elif node_char in possibles:
+          required.add(neighbor)
+          possible.add(neighbor)
+
+      return [char for char, neighbors in self.OPENINGS.items() if required.issubset(neighbors) and neighbors.issubset(possible)]
+      
     def update(G):
-      while True:
-        updated = self.infer_grid(G)
+      changed = True
+      while changed:
+        changed = False
+        for pt, data in G.nodes(data=True):
+          if data.get("char") != ".":
+            continue
+          
+          opts = get_valid_options(pt, G)
+          if len(opts) == 0:
+            return False #dead end
+          
+          if len(opts) == 1:
+            newchar = opts[0]
+            data["char"] = newchar
+            data["options"] = []
 
-        if is_invalid(G):
-          break
+            for n in self.get_neighbors(pt, newchar):
+              if n in G:
+                G.add_edge(pt, n)
+            
+            changed = True
 
-        if not updated:
-          break
-
-      return G
+          else:
+            data["options"] = opts #update possible options
+      
+      return not is_invalid(G)
 
     def solve(G):
-      G = update(G)
-
-      if is_invalid(G): #test for invalidity        
+      if not update(G): #update inferences and test for invalidity
         return None
 
       if is_valid(G): #test for success
@@ -382,12 +430,12 @@ class Solution:
         next_node = next_nodes[0]
 
       for option in G.nodes[next_node].get("options", []):        
-        next_G = deepcopy(G)
+        next_G = G.copy()
         next_G.nodes[next_node]["char"] = option
         next_G.nodes[next_node]["options"] = []
         neighbors = self.get_neighbors(next_node, option)
         for n in neighbors:
-          if n in G:
+          if n in next_G:
             next_G.add_edge(next_node, n)
 
         result = solve(next_G)
