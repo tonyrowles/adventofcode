@@ -13,3 +13,6 @@ networkx has is_connected() which returns true if every point in the graph is re
 
 my intuition is that i need to fill the remaining "."s using recursion with backtracking, but i need some way to short-circuit before building out the entire grid and testing to see if the graph is connected, which will take a bazillion years on the real input.
 
+
+
+holy cow this one was hard.  took several minutes of runtime in the end to crunch the real input so i assume there is much smarter backtracking that could be implemented.  the final key for me was updating not only the current node being tested but all of its neighbors whose possibilities are now more constrained by the rules
