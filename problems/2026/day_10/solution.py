@@ -2,6 +2,7 @@ import argparse
 import re
 import networkx as nx
 import math
+from collections import deque
 
 class Solution:
   filename_real_input = 'real_input.txt'
@@ -78,9 +79,89 @@ class Solution:
 
     print(answers)
     return math.prod(answers)
-  
+
+
+  def explore(self, state, dots, G):
+    ups = set()
+    downs = set()
+    lefts = set()
+    rights = set()
+    for pt in state:
+      x, y = pt
+      U = (x,y-1) if (x,y-1) in dots else (x,y)
+      D = (x,y+1) if (x,y+1) in dots else (x,y)
+      L = (x-1,y) if (x-1,y) in dots else (x,y)
+      R = (x+1,y) if (x+1,y) in dots else (x,y)
+
+      ups.add(U)
+      downs.add(D)
+      lefts.add(L)
+      rights.add(R)
+
+    new_states = [frozenset(direction) for direction in [ups,downs,lefts,rights]]
+    new_nodes = set()
+
+    for new in new_states:
+      if new not in G:
+        G.add_node(new)
+        G.add_edge(state, new)
+        new_nodes.add(new)
+
+    return list(new_nodes)
+
+  def create_graph_pt2(self, grid):
+    G = nx.Graph()
+    dots = set()
+    robots = set()
+    shelters = set()
+
+    for y, row in enumerate(grid):
+      for x, ch in enumerate(row):
+        if ch == '#':
+          continue
+        if ch == 'S':
+          shelters.add((x,y))
+        if ch == '@':
+          robots.add((x,y))
+        dots.add((x,y))
+
+    start = frozenset([r for r in robots])
+    end = frozenset([s for s in shelters])
+    G.add_node(start)
+#    G.add_node(end)
+
+    explored = set()
+    queue = deque([start])
+    while queue:
+      point = queue.popleft()
+      if point in explored:
+        continue
+      new = self.explore(point, dots, G)
+      explored.add(point)
+      queue.extend(new)
+
+    print(G)
+    return (G, start, end)
+
   def part2(self):
-    pass
+    regions = []
+    grid = []
+    for n, line in enumerate(self.lines):
+      if line != "":
+        grid.append([ch for ch in line])
+      else:
+        regions.append(self.create_graph_pt2(grid))
+        grid = []
+
+
+
+    answers = []
+    for R, start, end in regions:
+      path = nx.shortest_path(R, start, end)      
+      answers.append(len(path)-1)
+
+    print(answers)
+    return math.prod(answers)
   
 if __name__ == '__main__':
   parser = argparse.ArgumentParser('Solution file')
