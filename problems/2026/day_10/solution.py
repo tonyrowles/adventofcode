@@ -3,6 +3,7 @@ import re
 import networkx as nx
 import math
 from collections import deque
+import heapq
 
 class Solution:
   filename_real_input = 'real_input.txt'
@@ -80,6 +81,18 @@ class Solution:
     print(answers)
     return math.prod(answers)
 
+  def bfs_for_distances(self, shelters, dots):
+    dists = {s: 0 for s in shelters}
+    queue = deque(shelters)
+    while queue:
+      x,y = queue.popleft()
+      for dx, dy in [(0,-1), (0,1), (-1,0), (1,0)]:
+        next_pt = (x+dx, y+dy)
+        if next_pt in dots and next_pt not in dists:
+          dists[next_pt] = dists[(x,y)] + 1
+          queue.append(next_pt)
+    
+    return dists
 
   def explore(self, state, dots, G):
     ups = set()
@@ -163,6 +176,40 @@ class Solution:
     #print(G)
     return (start, end, dots)
 
+
+
+
+  def astar(self, start, end, dots):
+    if start == end:
+      return 0
+
+    dists = self.bfs_for_distances(end, dots)
+
+    def heuristic(state):
+      return max(dists[pt] for pt in state)
+
+    counter = 0
+    pq = [(heuristic(start), 0, counter, start)]
+    best_g = {start: 0}
+
+    while pq:
+      f, g, _, current = heapq.heappop(pq)
+
+      if current == end:
+        return g
+
+      if g > best_g.get(current, math.inf):
+        continue
+
+      for neighbor in self.get_neighbors(current, dots):
+        new_g = g+1
+        if new_g < best_g.get(neighbor, math.inf):
+          best_g[neighbor] = new_g
+          counter += 1
+          heapq.heappush(pq, (new_g + heuristic(neighbor), new_g, counter, neighbor))
+    
+    return None
+
   def part2(self):
     regions = []
     grid = []
@@ -172,29 +219,13 @@ class Solution:
       else:
         regions.append(self.create_graph_pt2(grid))
         grid = []
-
-    def bfs(start, end, dots):
-      if start == end:
-        return 0
-
-      visited = {start}
-      queue = deque([(start, 0)])
-
-      while queue:
-        current, steps = queue.popleft()
-        for neighbor in self.get_neighbors(current, dots):
-          if neighbor == end:
-            return steps + 1
-          if neighbor not in visited:
-            visited.add(neighbor)
-            queue.append((neighbor, steps + 1))
-
-      return None
+      
 
     answers = []
     for start, end, dots in regions:
-      steps = bfs(start, end, dots)
+      steps = self.astar(start, end, dots)
       answers.append(steps)
+      print(steps)
 
     print(answers)
     return math.prod(answers)
