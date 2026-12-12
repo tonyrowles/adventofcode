@@ -109,8 +109,28 @@ class Solution:
 
     return list(new_nodes)
 
+  def get_neighbors(self, state, dots):
+    ups = set()
+    downs = set()
+    lefts = set()
+    rights = set()
+    for pt in state:
+      x, y = pt
+      U = (x,y-1) if (x,y-1) in dots else (x,y)
+      D = (x,y+1) if (x,y+1) in dots else (x,y)
+      L = (x-1,y) if (x-1,y) in dots else (x,y)
+      R = (x+1,y) if (x+1,y) in dots else (x,y)
+
+      ups.add(U)
+      downs.add(D)
+      lefts.add(L)
+      rights.add(R)
+
+    new_states = [frozenset(direction) for direction in [ups,downs,lefts,rights]]
+    return new_states
+
   def create_graph_pt2(self, grid):
-    G = nx.Graph()
+#    G = nx.Graph()
     dots = set()
     robots = set()
     shelters = set()
@@ -127,21 +147,21 @@ class Solution:
 
     start = frozenset([r for r in robots])
     end = frozenset([s for s in shelters])
-    G.add_node(start)
+#    G.add_node(start)
 #    G.add_node(end)
 
-    explored = set()
-    queue = deque([start])
-    while queue:
-      point = queue.popleft()
-      if point in explored:
-        continue
-      new = self.explore(point, dots, G)
-      explored.add(point)
-      queue.extend(new)
+#    explored = set()
+#    queue = deque([start])
+#    while queue:
+#      point = queue.popleft()
+#      if point in explored:
+#        continue
+#      new = self.explore(point, dots, G)
+#      explored.add(point)
+#      queue.extend(new)
 
-    print(G)
-    return (G, start, end)
+    #print(G)
+    return (start, end, dots)
 
   def part2(self):
     regions = []
@@ -153,12 +173,28 @@ class Solution:
         regions.append(self.create_graph_pt2(grid))
         grid = []
 
+    def bfs(start, end, dots):
+      if start == end:
+        return 0
 
+      visited = {start}
+      queue = deque([(start, 0)])
+
+      while queue:
+        current, steps = queue.popleft()
+        for neighbor in self.get_neighbors(current, dots):
+          if neighbor == end:
+            return steps + 1
+          if neighbor not in visited:
+            visited.add(neighbor)
+            queue.append((neighbor, steps + 1))
+
+      return None
 
     answers = []
-    for R, start, end in regions:
-      path = nx.shortest_path(R, start, end)      
-      answers.append(len(path)-1)
+    for start, end, dots in regions:
+      steps = bfs(start, end, dots)
+      answers.append(steps)
 
     print(answers)
     return math.prod(answers)
