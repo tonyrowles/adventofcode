@@ -41,7 +41,7 @@ class Solution:
     return acc
     
   def part1(self):
-    acc = -1955
+    acc = 2026
     for line in self.lines:
       acc = self.process(line, acc)
       
